@@ -2728,7 +2728,8 @@ namespace bgfx { namespace d3d12
 					hr = frameBuffer.present(syncInterval, presentFlags);
 #else
 					// Since we are single threaded, this would lock the thread to the presentation on all displays
-					hr = frameBuffer.present(0, m_dxgi.tearingSupported() ? presentFlags | DXGI_PRESENT_ALLOW_TEARING : presentFlags);
+					// VPX: never block on secondary swapchains (e.g. a display driven by another GPU, or with a lower refresh rate): if not ready, the frame is skipped
+					hr = frameBuffer.present(0, (m_dxgi.tearingSupported() ? presentFlags | DXGI_PRESENT_ALLOW_TEARING : presentFlags) | DXGI_PRESENT_DO_NOT_WAIT);
 #endif
 				}
 

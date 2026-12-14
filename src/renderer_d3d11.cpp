@@ -2500,7 +2500,8 @@ namespace bgfx { namespace d3d11
 				for (uint32_t ii = 1, num = m_numWindows; ii < num && SUCCEEDED(hr); ++ii)
 				{
 					// Only apply syncInterval on first display as all swapchains are on the same thread.
-					hr = m_frameBuffers[m_windows[ii].idx].present(0, m_dxgi.tearingSupported() ? presentFlags | DXGI_PRESENT_ALLOW_TEARING : presentFlags);
+					// VPX: never block on secondary swapchains (e.g. a display driven by another GPU, or with a lower refresh rate): if not ready, the frame is skipped
+					hr = m_frameBuffers[m_windows[ii].idx].present(0, (m_dxgi.tearingSupported() ? presentFlags | DXGI_PRESENT_ALLOW_TEARING : presentFlags) | DXGI_PRESENT_DO_NOT_WAIT);
 				}
 
 				if (SUCCEEDED(hr) )
@@ -6738,7 +6739,8 @@ namespace bgfx { namespace d3d11
 		m_needPresent = false;
 
 #if BX_PLATFORM_WINDOWS
-		if (NULL != m_frameLatencyWaitableObject)
+		if (NULL != m_frameLatencyWaitableObject
+		&&  0 == (_flags & DXGI_PRESENT_DO_NOT_WAIT) )
 		{
 			WaitForSingleObjectEx( (HANDLE)m_frameLatencyWaitableObject, 1000, TRUE);
 		}
